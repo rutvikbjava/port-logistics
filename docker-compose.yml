@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  app:
+    build: ./port-management-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - DATABASE_URL=postgresql://port_user:123@db:5432/port_management
+      - JWT_SECRET=abcdefghjiklmnopqrstuvwxyz1234567890
+      - NODE_ENV=production
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=port_management
+      - POSTGRES_USER=port_user
+      - POSTGRES_PASSWORD=rutvik12345@pluto
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+volumes:
+  postgres_data: 

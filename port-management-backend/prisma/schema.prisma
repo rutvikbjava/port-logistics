@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Management
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      UserRole @default(OPERATOR)
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  vessels   Vessel[]
+  cargo     Cargo[]
+  activities Activity[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  CUSTOMS
+  SUPERVISOR
+}
+
+// Vessel Management
+model Vessel {
+  id          String        @id @default(cuid())
+  name        String
+  imoNumber   String        @unique
+  size        String
+  capacity    Int
+  status      VesselStatus  @default(SCHEDULED)
+  arrival     DateTime
+  departure   DateTime
+  berth       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  cargo       Cargo[]
+  activities  Activity[]
+  containers  Container[]   // <-- ✅ Add this line
+
+  @@map("vessels")
+}
+
+enum VesselStatus {
+  SCHEDULED
+  ARRIVING
+  DOCKED
+  DEPARTING
+  DEPARTED
+}
+
+// Cargo Management
+model Cargo {
+  id          String      @id @default(cuid())
+  type        CargoType
+  weight      Float
+  destination String
+  status      CargoStatus @default(LOADING)
+  location    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  vesselId    String
+  vessel      Vessel      @relation(fields: [vesselId], references: [id])
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  activities  Activity[]
+
+  @@map("cargo")
+}
+
+enum CargoType {
+  CONTAINER
+  BULK
+  LIQUID
+  GENERAL
+}
+
+enum CargoStatus {
+  LOADING
+  LOADED
+  UNLOADING
+  STORAGE
+  DISPATCHED
+}
+
+// Yard Management
+model YardSection {
+  id          String          @id @default(cuid())
+  name        String
+  capacity    Int
+  occupied    Int             @default(0)
+  status      YardStatus      @default(AVAILABLE)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  // Relations
+  containers  Container[]
+
+  @@map("yard_sections")
+}
+
+enum YardStatus {
+  AVAILABLE
+  FULL
+  MAINTENANCE
+}
+
+model Container {
+  id          String            @id @default(cuid())
+  size        ContainerSize
+  type        ContainerType
+  status      ContainerStatus   @default(STORED)
+  location    String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  // Relations
+  yardSectionId String?
+  yardSection   YardSection?    @relation(fields: [yardSectionId], references: [id])
+  vesselId      String?
+  vessel        Vessel?         @relation(fields: [vesselId], references: [id])
+
+  @@map("containers")
+}
+
+enum ContainerSize {
+  TWENTY_FT
+  FORTY_FT
+  FORTY_FIVE_FT
+}
+
+enum ContainerType {
+  STANDARD
+  REEFER
+  HAZARDOUS
+}
+
+enum ContainerStatus {
+  STORED
+  LOADING
+  UNLOADING
+  TRANSIT
+}
+
+// Activity Logging
+model Activity {
+  id          String        @id @default(cuid())
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+
+  // Relations
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  vesselId    String?
+  vessel      Vessel?       @relation(fields: [vesselId], references: [id])
+  cargoId     String?
+  cargo       Cargo?        @relation(fields: [cargoId], references: [id])
+  
+  @@map("activities")
+}
+
+enum ActivityType {
+  VESSEL_ARRIVED
+  VESSEL_DEPARTED
+  CARGO_LOADED
+  CARGO_UNLOADED
+  YARD_UPDATE
+  USER_LOGIN
+  USER_LOGOUT
+}
+
+
